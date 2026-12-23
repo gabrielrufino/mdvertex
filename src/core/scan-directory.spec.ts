@@ -109,4 +109,15 @@ describe('scanDirectory', () => {
     expect(node).toBeDefined()
     expect(node?.references).toEqual([path.join(testDir, 'guide.md')])
   })
+
+  it('should not exclude external links even if they contain exclusion pattern names', () => {
+    const fileWithExternal = path.join(testDir, 'external-test.md')
+    fs.writeFileSync(fileWithExternal, 'Links: [dist](https://example.com/dist/bundle) and [node_modules](http://example.com/node_modules/pkg).')
+    const result = scanDirectory(testDir, { external: true })
+    const node = result.graph.get(fileWithExternal)
+    expect(node).toBeDefined()
+    expect(node?.links).toHaveLength(2)
+    expect(node?.links.some(l => l.resolvedPath === 'https://example.com/dist/bundle')).toBe(true)
+    expect(node?.links.some(l => l.resolvedPath === 'http://example.com/node_modules/pkg')).toBe(true)
+  })
 })

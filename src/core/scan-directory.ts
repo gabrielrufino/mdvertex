@@ -4,6 +4,7 @@ import path from 'node:path'
 import { analyzeGraph } from './analyze-graph'
 import { isExcluded } from './is-excluded'
 import { parseLinks } from './parse-links'
+import { resolveLinkTarget } from './resolve-link'
 
 const DEFAULT_EXCLUDES = ['node_modules', '.git', '.obsidian', 'dist', '.turbo', '.next']
 
@@ -61,16 +62,7 @@ export function scanDirectory(
       for (const link of rawLinks) {
         let resolvedPath = link.target
         if (!link.isExternal) {
-          let resolved: string
-          if (link.target.startsWith('@/')) {
-            resolved = path.resolve(absoluteDir, link.target.slice(2))
-          }
-          else if (link.target.startsWith('@')) {
-            resolved = path.resolve(absoluteDir, link.target.slice(1))
-          }
-          else {
-            resolved = path.resolve(currentDir, link.target)
-          }
+          const resolved = resolveLinkTarget(link.target, currentDir, absoluteDir)
           resolvedPath = resolved
           if (!fs.existsSync(resolved)) {
             const fallback = [`${resolved}.md`, `${resolved}.markdown`]
@@ -81,7 +73,7 @@ export function scanDirectory(
           }
         }
 
-        if (!isExcluded(resolvedPath, absoluteDir, excludes)) {
+        if (link.isExternal || !isExcluded(resolvedPath, absoluteDir, excludes)) {
           links.push({
             ...link,
             resolvedPath,
