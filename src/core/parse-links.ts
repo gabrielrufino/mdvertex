@@ -39,9 +39,17 @@ function getPosition(offsets: number[], index: number): LinkPosition {
 export function parseLinks(content: string, options: ParseLinksOptions = {}): ParsedLink[] {
   const standardLinkRegex = /\[.*?\]\(([^)]+)\)/g
   const wikiLinkRegex = /\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]/g
+  const htmlLinkRegex = /<a\s[^>]*href=["']([^"']+)["'][^>]*>/gi
 
   const offsets = computeLineOffsets(content)
   const items: Array<ParsedLink & { index: number }> = []
+
+  function stripTitleFromTarget(target: string): string {
+    // Remove markdown link titles delimited by " or ' (CommonMark)
+    // The () title delimiter is not supported because the outer regex [^)]+
+    // cannot capture balanced parentheses correctly
+    return target.replace(/\s+(?:"[^"]*"|'[^']*')\s*$/, '').trim()
+  }
 
   for (const match of content.matchAll(standardLinkRegex)) {
     const rawTarget = match[1].trim()
@@ -51,7 +59,33 @@ export function parseLinks(content: string, options: ParseLinksOptions = {}): Pa
       continue
     }
 
-    const cleaned = isExternal ? rawTarget : rawTarget.split(/[?#]/)[0].trim()
+    const cleaned = isExternal ? rawTarget : stripTitleFromTarget(rawTarget).split(/[?#]/)[0].trim()
+    if (!cleaned) {
+      continue
+    }
+
+    const index = match.index ?? 0
+    const pos = getPosition(offsets, index)
+
+    items.push({
+      raw: rawTarget,
+      target: cleaned,
+      line: pos.line,
+      column: pos.column,
+      isExternal,
+      index,
+    })
+  }
+
+  for (const match of content.matchAll(htmlLinkRegex)) {
+    const rawTarget = match[1].trim()
+    const isExternal = /^https?:\/\//i.test(rawTarget)
+
+    if (isExternal && !options.external) {
+      continue
+    }
+
+    const cleaned = isExternal ? rawTarget : stripTitleFromTarget(rawTarget).split(/[?#]/)[0].trim()
     if (!cleaned) {
       continue
     }

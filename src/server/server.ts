@@ -144,7 +144,14 @@ export async function startServer(options: ServerOptions): Promise<ServerInstanc
     const payload = buildGraphPayload(absoluteEntry, graph)
     const data = `data: ${JSON.stringify(payload)}\n\n`
     for (const client of sseClients) {
-      client.write(data)
+      try {
+        if (client.writable) {
+          client.write(data)
+        }
+      }
+      catch {
+        // Client may have disconnected; will be cleaned up by close handler
+      }
     }
   }
 

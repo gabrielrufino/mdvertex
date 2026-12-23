@@ -78,6 +78,41 @@ describe('parseLinks', () => {
     })
   })
 
+  it('should extract HTML links with exact line and column', () => {
+    const content = 'Line 1\nThis is a <a href="about.md">link</a> on line 2.\nAnd <a href=\'contact.md#section?query=1\'>another</a> on line 3.'
+    const result = parseLinks(content)
+
+    expect(result).toHaveLength(2)
+    expect(result[0]).toEqual({
+      raw: 'about.md',
+      target: 'about.md',
+      line: 2,
+      column: 11,
+      isExternal: false,
+    })
+    expect(result[1]).toEqual({
+      raw: 'contact.md#section?query=1',
+      target: 'contact.md',
+      line: 3,
+      column: 5,
+      isExternal: false,
+    })
+  })
+
+  it('should capture external HTML links when external option is true', () => {
+    const content = 'See <a href="https://google.com">Google</a>.'
+    const result = parseLinks(content, { external: true })
+
+    expect(result).toHaveLength(1)
+    expect(result[0]).toEqual({
+      raw: 'https://google.com',
+      target: 'https://google.com',
+      line: 1,
+      column: 5,
+      isExternal: true,
+    })
+  })
+
   it('should skip empty standard and wiki links or links containing only anchor/query/whitespace', () => {
     const content = '[empty]()\n[hash](#top)\n[query](?foo)\n[spaces](   )\n[[ ]]\n[[ | Alias]]\n[[#only-anchor]]\n[valid](valid.md)'
     const result = parseLinks(content)
@@ -126,5 +161,35 @@ describe('parseLinks', () => {
     // http and https are ignored by default; custom is kept
     expect(result).toHaveLength(1)
     expect(result[0].target).toBe('myhttp://local.md')
+  })
+
+  it('should strip link titles from standard markdown links', () => {
+    const content = '[About](about.md "About Page")\n[Guide](guide.md \'Guide Title\')'
+    const result = parseLinks(content)
+
+    expect(result).toHaveLength(2)
+    expect(result[0].target).toBe('about.md')
+    expect(result[0].raw).toBe('about.md "About Page"')
+    expect(result[1].target).toBe('guide.md')
+    expect(result[1].raw).toBe('guide.md \'Guide Title\'')
+  })
+
+  it('should strip link titles from standard links with anchors or queries', () => {
+    const content = '[Section](about.md#section "Title")\n[Query](about.md?q=1 "Title")'
+    const result = parseLinks(content)
+
+    expect(result).toHaveLength(2)
+    expect(result[0].target).toBe('about.md')
+    expect(result[1].target).toBe('about.md')
+  })
+
+  it('should strip link titles from HTML links', () => {
+    const content = '<a href="about.md" title="About">link</a>'
+    const result = parseLinks(content)
+
+    // HTML link regex captures only the href attribute, so title is not part of the match
+    // This test confirms existing behavior
+    expect(result).toHaveLength(1)
+    expect(result[0].target).toBe('about.md')
   })
 })

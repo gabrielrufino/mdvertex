@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { isExcluded } from './is-excluded'
 import { parseLinks } from './parse-links'
+import { resolveLinkTarget } from './resolve-link'
 
 const DEFAULT_EXCLUDES = ['node_modules', '.git', 'dist']
 
@@ -43,7 +44,7 @@ export function mapDependencies(
         for (const link of rawLinks) {
           let resolvedPath = link.target
           if (!link.isExternal) {
-            const resolved = path.resolve(currentDir, link.target)
+            const resolved = resolveLinkTarget(link.target, currentDir, rootDir)
             resolvedPath = resolved
             if (!fs.existsSync(resolved)) {
               const fallback = [`${resolved}.md`, `${resolved}.markdown`]

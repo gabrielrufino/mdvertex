@@ -100,4 +100,24 @@ describe('scanDirectory', () => {
     const result = scanDirectory(testDir, { exclude: ['ignored-folder'] })
     expect(result.graph.has(path.join(testDir, 'ignored-folder', 'hidden.md'))).toBe(false)
   })
+
+  it('should resolve @/ and @ path aliases relative to the vault root', () => {
+    const fileWithAlias = path.join(testDir, 'alias-test.md')
+    fs.writeFileSync(fileWithAlias, 'Links to [@/guide](@/guide) and [@guide](@guide) and HTML link <a href="@/guide">guide</a>.')
+    const result = scanDirectory(testDir)
+    const node = result.graph.get(fileWithAlias)
+    expect(node).toBeDefined()
+    expect(node?.references).toEqual([path.join(testDir, 'guide.md')])
+  })
+
+  it('should not exclude external links even if they contain exclusion pattern names', () => {
+    const fileWithExternal = path.join(testDir, 'external-test.md')
+    fs.writeFileSync(fileWithExternal, 'Links: [dist](https://example.com/dist/bundle) and [node_modules](http://example.com/node_modules/pkg).')
+    const result = scanDirectory(testDir, { external: true })
+    const node = result.graph.get(fileWithExternal)
+    expect(node).toBeDefined()
+    expect(node?.links).toHaveLength(2)
+    expect(node?.links.some(l => l.resolvedPath === 'https://example.com/dist/bundle')).toBe(true)
+    expect(node?.links.some(l => l.resolvedPath === 'http://example.com/node_modules/pkg')).toBe(true)
+  })
 })
