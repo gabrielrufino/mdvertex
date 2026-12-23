@@ -156,4 +156,21 @@ describe('renderMermaid', () => {
     expect(result).toContain('node1["docs/a.md"]')
     expect(result).toContain('node2["root-b.md"]')
   })
+
+  it('should escape special characters in labels to prevent mermaid syntax breakage', () => {
+    const fileWithQuotes = path.resolve('file"with"quotes.md')
+    const fileWithBackslash = path.resolve('file\\with\\backslash.md')
+
+    const graph: DependencyGraph = new Map([
+      [fileWithQuotes, { filePath: fileWithQuotes, exists: true, references: [fileWithBackslash] }],
+      [fileWithBackslash, { filePath: fileWithBackslash, exists: true, references: [] }],
+    ])
+
+    const result = renderMermaid(fileWithQuotes, graph)
+    // Quotes and backslashes should be escaped
+    expect(result).toContain('#quot;')
+    expect(result).toContain('\\\\')
+    // Raw quotes should not appear inside labels
+    expect(result).not.toMatch(/\["[^"]*"[^"]*"\]/)
+  })
 })

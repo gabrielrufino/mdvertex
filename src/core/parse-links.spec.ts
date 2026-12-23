@@ -162,4 +162,34 @@ describe('parseLinks', () => {
     expect(result).toHaveLength(1)
     expect(result[0].target).toBe('myhttp://local.md')
   })
+
+  it('should strip link titles from standard markdown links', () => {
+    const content = '[About](about.md "About Page")\n[Guide](guide.md \'Guide Title\')'
+    const result = parseLinks(content)
+
+    expect(result).toHaveLength(2)
+    expect(result[0].target).toBe('about.md')
+    expect(result[0].raw).toBe('about.md "About Page"')
+    expect(result[1].target).toBe('guide.md')
+    expect(result[1].raw).toBe('guide.md \'Guide Title\'')
+  })
+
+  it('should strip link titles from standard links with anchors or queries', () => {
+    const content = '[Section](about.md#section "Title")\n[Query](about.md?q=1 "Title")'
+    const result = parseLinks(content)
+
+    expect(result).toHaveLength(2)
+    expect(result[0].target).toBe('about.md')
+    expect(result[1].target).toBe('about.md')
+  })
+
+  it('should strip link titles from HTML links', () => {
+    const content = '<a href="about.md" title="About">link</a>'
+    const result = parseLinks(content)
+
+    // HTML link regex captures only the href attribute, so title is not part of the match
+    // This test confirms existing behavior
+    expect(result).toHaveLength(1)
+    expect(result[0].target).toBe('about.md')
+  })
 })

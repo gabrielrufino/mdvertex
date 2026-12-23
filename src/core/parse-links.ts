@@ -44,6 +44,13 @@ export function parseLinks(content: string, options: ParseLinksOptions = {}): Pa
   const offsets = computeLineOffsets(content)
   const items: Array<ParsedLink & { index: number }> = []
 
+  function stripTitleFromTarget(target: string): string {
+    // Remove markdown link titles delimited by " or ' (CommonMark)
+    // The () title delimiter is not supported because the outer regex [^)]+
+    // cannot capture balanced parentheses correctly
+    return target.replace(/\s+(?:"[^"]*"|'[^']*')\s*$/, '').trim()
+  }
+
   for (const match of content.matchAll(standardLinkRegex)) {
     const rawTarget = match[1].trim()
     const isExternal = /^https?:\/\//i.test(rawTarget)
@@ -52,7 +59,7 @@ export function parseLinks(content: string, options: ParseLinksOptions = {}): Pa
       continue
     }
 
-    const cleaned = isExternal ? rawTarget : rawTarget.split(/[?#]/)[0].trim()
+    const cleaned = isExternal ? rawTarget : stripTitleFromTarget(rawTarget).split(/[?#]/)[0].trim()
     if (!cleaned) {
       continue
     }
@@ -78,7 +85,7 @@ export function parseLinks(content: string, options: ParseLinksOptions = {}): Pa
       continue
     }
 
-    const cleaned = isExternal ? rawTarget : rawTarget.split(/[?#]/)[0].trim()
+    const cleaned = isExternal ? rawTarget : stripTitleFromTarget(rawTarget).split(/[?#]/)[0].trim()
     if (!cleaned) {
       continue
     }

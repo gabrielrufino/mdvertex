@@ -16,6 +16,10 @@ export function renderMermaid(entryPath: string, graph: DependencyGraph): string
     return idMap.get(filePath)!
   }
 
+  function escapeMermaidLabel(text: string): string {
+    return text.replace(/\\/g, '\\\\').replace(/"/g, '#quot;')
+  }
+
   const nodes = Array.from(graph.values())
 
   for (const node of nodes) {
@@ -38,16 +42,16 @@ export function renderMermaid(entryPath: string, graph: DependencyGraph): string
       for (const node of groupNodes) {
         const id = getNodeId(node.filePath)
         const relPath = getRelativePath(node.filePath)
-        output += `    ${id}["${relPath}"]\n`
+        output += `    ${id}["${escapeMermaidLabel(relPath)}"]\n`
       }
     }
     else {
       const subgraphId = `subgraph_${subgraphCounter++}`
-      output += `    subgraph ${subgraphId} ["${dir}"]\n`
+      output += `    subgraph ${subgraphId} ["${escapeMermaidLabel(dir)}"]\n`
       for (const node of groupNodes) {
         const id = getNodeId(node.filePath)
         const relPath = getRelativePath(node.filePath)
-        output += `        ${id}["${relPath}"]\n`
+        output += `        ${id}["${escapeMermaidLabel(relPath)}"]\n`
       }
       output += '    end\n'
     }
